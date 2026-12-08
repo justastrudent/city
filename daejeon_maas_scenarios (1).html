@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>대전 원도심 스마트 모빌리티 · 이용자 의사결정 시나리오</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #ffffff;
+    --primary: #2563eb;
+    --primary-dark: #1e40af;
+    --accent: #0ea5e9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
+  body {
+    background: #f1f5f9;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 상단 헤더 */
+  header {
+    background: #0f172a;
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.02em; }
+  .header-sub { font-size: 0.76rem; color: #94a3b8; }
+
+  /* 시나리오 선택 탭 */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 6px;
+    overflow-x: auto;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 1;
+    min-width: 132px;
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { border-color: #93c5fd; }
+  .tab-btn.active {
+    border-color: var(--primary);
+    background: #eff6ff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14);
+  }
+  .tab-btn .emo { font-size: 1.3rem; }
+  .tab-btn .lbl { font-size: 0.86rem; font-weight: 700; color: var(--text); }
+
+  /* 메인 무대 컨테이너 */
+  .main-wrap {
+    max-width: 1120px;
+    width: 100%;
+    margin: 8px auto 20px;
+    padding: 0 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 스토리 스테이지 카드 */
+  .stage-card {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--border);
+  }
+
+  /* 상단 상태 바 */
+  .stage-topbar {
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .persona-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .mode-badge {
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  /* SVG 뷰포트 */
+  .viewport {
+    width: 100%;
+    aspect-ratio: 16 / 8.2;
+    min-height: 310px;
+    max-height: 460px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 62%, #e2e8f0 62%, #cbd5e1 100%);
+  }
+  svg#worldSvg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* 의사결정 인터랙티브 팝업 (스마트폰 MaaS 카드) */
+  .decision-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.38);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 20;
+  }
+  .decision-overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .phone-card {
+    background: #0f172a;
+    color: #fff;
+    width: 100%;
+    max-width: 390px;
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    border: 2px solid #334155;
+    transform: translateY(10px);
+    transition: transform 0.25s ease;
+  }
+  .decision-overlay.show .phone-card { transform: translateY(0); }
+  .phone-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    color: #38bdf8;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .decision-q {
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    line-height: 1.35;
+  }
+  .choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .choice-btn {
+    background: #1e293b;
+    border: 1.5px solid #334155;
+    color: #f8fafc;
+    border-radius: 12px;
+    padding: 11px 14px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.15s ease;
+  }
+  .choice-btn:hover {
+    border-color: #38bdf8;
+    background: #26354d;
+  }
+  .choice-btn.recommended {
+    border-color: #38bdf8;
+    background: rgba(14, 165, 233, 0.16);
+  }
+  .choice-btn.blocked {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.2);
+    animation: shake 0.35s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .choice-main { font-size: 0.9rem; font-weight: 700; }
+  .choice-meta { font-size: 0.76rem; color: #94a3b8; margin-top: 2px; }
+  .rec-tag {
+    background: #0284c7;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .auto-timer {
+    margin-top: 10px;
+    font-size: 0.74rem;
+    color: #94a3b8;
+    text-align: right;
+  }
+
+  /* 하단 스텝 타임라인 & 컨트롤 */
+  .timeline-bar {
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .steps-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+  }
+  .step-pill {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .step-pill.active {
+    background: #eff6ff;
+    border-color: var(--primary);
+  }
+  .step-pill.done {
+    background: #f0fdf4;
+    border-color: #86efac;
+  }
+  .step-pill .s-num {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .step-pill.done .s-num { color: #16a34a; }
+  .step-pill .s-txt {
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-top: 2px;
+    color: var(--text);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn.sub { background: #e2e8f0; color: #334155; }
+  .progress-wrap {
+    flex: 1;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>대전 원도심 통합 MaaS · 이용자 행동 및 의사결정 시뮬레이션</h1>
+    <div class="header-sub">상황별 이용자의 선택과 이동수단 전환 과정</div>
+  </div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="main-wrap">
+  <div class="stage-card">
+    <div class="stage-topbar">
+      <div class="persona-chip">
+        <span id="personaEmoji">🚗</span>
+        <span id="personaTitle">승용차 관광객 · 성심당 방문</span>
+      </div>
+      <div class="mode-badge" id="currentActionBadge">자가용 접근 중</div>
+    </div>
+
+    <div class="viewport">
+      <svg id="worldSvg" viewBox="0 0 900 440" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity="0.18"/>
+          </filter>
+        </defs>
+
+        <!-- 카메라가 좌우로 따라가는 월드 그룹 -->
+        <g id="cameraGroup">
+          <!-- 배경 하늘 구름 -->
+          <g fill="#ffffff" opacity="0.75">
+            <circle cx="180" cy="70" r="24"/><circle cx="205" cy="65" r="30"/><circle cx="235" cy="72" r="22"/>
+            <circle cx="680" cy="60" r="22"/><circle cx="710" cy="55" r="28"/><circle cx="740" cy="64" r="20"/>
+            <circle cx="1280" cy="75" r="25"/><circle cx="1310" cy="68" r="32"/><circle cx="1345" cy="76" r="22"/>
+            <circle cx="1920" cy="65" r="24"/><circle cx="1950" cy="60" r="29"/><circle cx="1980" cy="68" r="20"/>
+          </g>
+
+          <!-- 원경 스카이라인 -->
+          <g fill="#cbd5e1" opacity="0.55">
+            <rect x="60" y="150" width="70" height="125" rx="4"/>
+            <rect x="150" y="120" width="90" height="155" rx="4"/>
+            <rect x="520" y="135" width="85" height="140" rx="4"/>
+            <rect x="980" y="115" width="110" height="160" rx="4"/>
+            <rect x="1480" y="130" width="95" height="145" rx="4"/>
+            <rect x="1880" y="120" width="100" height="155" rx="4"/>
+          </g>
+
+          <!-- 시나리오별 동적 배경 랜드마크 레이어 -->
+          <g id="landmarksLayer"></g>
+
+          <!-- 인도 & 도로 -->
+          <rect x="-100" y="275" width="2600" height="36" fill="#e2e8f0"/>
+          <line x1="-100" y1="275" x2="2500" y2="275" stroke="#94a3b8" stroke-width="2"/>
+          <!-- 차도 -->
+          <rect x="-100" y="311" width="2600" height="135" fill="#475569"/>
+          <!-- 중앙선/차선 -->
+          <line x1="-100" y1="378" x2="2500" y2="378" stroke="#facc15" stroke-width="3" stroke-dasharray="22,18"/>
+
+          <!-- 스마트 인프라 요소 (VMS, 횡단보도 등 동적 표시) -->
+          <g id="infraLayer"></g>
+
+          <!-- 움직이는 사람 & 탈것 아바타 -->
+          <g id="actorGroup" transform="translate(120, 345)">
+            <!-- 그림자 -->
+            <ellipse id="actorShadow" cx="0" cy="24" rx="22" ry="6" fill="rgba(0,0,0,0.25)"/>
+
+            <!-- 탈것 레이어 (차량/셔틀/PM 등 상황에 따라 표시) -->
+            <g id="vehicleLayer"></g>
+
+            <!-- 사람 캐릭터 (걷기 애니메이션 관절 포함) -->
+            <g id="personRig">
+              <!-- 뒷팔 -->
+              <line id="armBack" x1="0" y1="-16" x2="-6" y2="0" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- 뒷다리 -->
+              <line id="legBack" x1="0" y1="2" x2="-5" y2="22" stroke="#1e3a8a" stroke-width="5" stroke-linecap="round"/>
+              <!-- 몸통 -->
+              <rect id="torso" x="-7" y="-20" width="14" height="24" rx="6" fill="#2563eb"/>
+              <!-- 앞다리 -->
+              <line id="legFront" x1="0" y1="2" x2="5" y2="22" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+              <!-- 앞팔 -->
+              <line id="armFront" x1="0" y1="-16" x2="6" y2="0" stroke="#3b82f6" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- 머리 -->
+              <circle cx="0" cy="-30" r="9.5" fill="#fed7aa" stroke="#1e293b" stroke-width="1.5"/>
+              <!-- 머리카락/모자 포인트 -->
+              <path id="headGear" d="M -9,-32 Q 0,-42 9,-32" fill="#0f172a"/>
+              <!-- 소품 (지팡이/장바구니/스마트폰 등) -->
+              <g id="propLayer"></g>
+            </g>
+
+            <!-- 사람 머리 위 말풍선/생각풍선 -->
+            <g id="thoughtBubble" transform="translate(0, -68)" filter="url(#drop)">
+              <rect id="bubbleBox" x="-115" y="-22" width="230" height="32" rx="16" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+              <polygon points="-6,10 6,10 0,18" fill="#ffffff"/>
+              <text id="bubbleText" y="-2" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">성심당으로 출발!</text>
+            </g>
+          </g>
+        </g>
+      </svg>
+
+      <!-- 의사결정 인터랙티브 모달 -->
+      <div class="decision-overlay" id="decisionOverlay">
+        <div class="phone-card">
+          <div class="phone-top">
+            <span>📱 MaaS 의사결정 안내</span>
+            <span>실시간 연동</span>
+          </div>
+          <div class="decision-q" id="decisionQuestion">어떻게 이동할까요?</div>
+          <div class="choice-list" id="choiceList"></div>
+          <div class="auto-timer" id="autoTimer">잠시 후 추천 경로로 자동 선택됩니다...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-bar">
+      <div class="steps-track" id="stepsTrack"></div>
+      <div class="controls">
+        <button class="btn" id="playBtn">⏸ 일시정지</button>
+        <button class="btn sub" id="resetBtn">↺ 다시보기</button>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 5대 이용자 시나리오 데이터 (사람 중심 행동 + 의사결정 지점)
+const SCENARIOS = [
+  {
+    id: 'car_tourist',
+    emoji: '🚗',
+    tabName: '승용차 관광객',
+    title: '승용차 관광객 · 성심당·중앙시장 방문',
+    shirtColor: '#2563eb',
+    prop: 'bag',
+    landmarks: [
+      { x: 140, label: '외곽 접근도로', sub: 'VMS 잔여면 안내', color: '#64748b', w: 130, h: 90 },
+      { x: 560, label: '동측 대전역 P&R', sub: '500면 복합환승센터', color: '#1e3a8a', w: 170, h: 135 },
+      { x: 1080, label: '🚫 스마트 관광구역', sub: '개인차량 진입제한', color: '#7c3aed', w: 165, h: 115 },
+      { x: 1580, label: '성심당 · 중앙시장', sub: '보행 · PM 특화거리', color: '#db2777', w: 175, h: 125 },
+      { x: 2040, label: '대전역 P&R 복귀', sub: '통합 정산 · 출차', color: '#0f172a', w: 160, h: 120 }
+    ],
+    steps: [
+      {
+        label: '1. 자가용 접근',
+        badge: '🚗 승용차 운전 중',
+        mode: 'car',
+        startX: 120, endX: 460,
+        thought: '성심당 앞까지 차를 가져갈까?',
+        decision: {
+          question: '성심당 일대는 개인차량 진입제한 구역입니다.',
+          options: [
+            { title: '동측 대전역 P&R 주차 후 환승', meta: '잔여 142면 · 셔틀 바로 연결', recommended: true },
+            { title: '관광구역 내부로 그대로 진입', meta: 'LPR 단속 · 주차 불가', blocked: true, blockMsg: '🚫 진입제한 구역! P&R로 우회합니다' }
+          ]
+        }
+      },
+      {
+        label: '2. P&R 주차 · 셔틀 환승',
+        badge: '🚶 도보 → 🚐 A-1 셔틀',
+        mode: 'walk',
+        startX: 460, endX: 660,
+        thought: '1층 환승라운지에서 A-1 셔틀 탑승!',
+        decision: null
+      },
+      {
+        label: '3. 자율주행 셔틀 이동',
+        badge: '🚐 A-1 관광순환 셔틀',
+        mode: 'shuttle',
+        startX: 660, endX: 1160,
+        thought: '차 막힘 없이 관광구역 외곽 도착!',
+        decision: {
+          question: '으능정이 보행 혼잡도가 높습니다. 다음 이동은?',
+          options: [
+            { title: 'PM 대여 후 지정거치대 반납·도보', meta: '우회 보행로 안내 · 5분 단축', recommended: true },
+            { title: '혼잡 구간 그대로 도보 이동', meta: '보행 혼잡 · 12분 소요', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '4. PM · 도보 상권 관광',
+        badge: '🛴 PM → 🚶 도보 관광',
+        mode: 'pm',
+        startX: 1160, endX: 1640,
+        thought: '빵 사고 시장 구경까지 여유롭다!',
+        decision: null
+      },
+      {
+        label: '5. P&R 복귀 · 일괄정산',
+        badge: '🚐 복귀 → 💳 통합정산',
+        mode: 'shuttle',
+        startX: 1640, endX: 2080,
+        thought: '주차+셔틀+PM 환승할인 자동정산 완료!',
+        decision: null
+      }
+    ]
+  },
+  {
+    id: 'rail_tourist',
+    emoji: '🚄',
+    tabName: '철도 관광객',
+    title: '철도 관광객 · KTX 하차 후 원도심 투어',
+    shirtColor: '#0284c7',
+    prop: 'camera',
+    landmarks: [
+      { x: 140, label: '🚄 대전역 광장', sub: 'KTX 도착 · MaaS 실행', color: '#1e3a8a', w: 165, h: 130 },
+      { x: 680, label: '중앙시장 · 성심당', sub: '도보 · 상권 투어', color: '#db2777', w: 165, h: 120 },
+      { x: 1240, label: '옛 충남도청 · 테미오래', sub: 'A-1 순환셔틀 직결', color: '#0284c7', w: 185, h: 125 },
+      { x: 1820, label: '🚄 대전역 복귀', sub: '열차 출발 25분 전 도착', color: '#1e3a8a', w: 165, h: 130 }
+    ],
+    steps: [
+      {
+        label: '1. 대전역 도착 · 코스 선택',
+        badge: '🚶 대전역 하차',
+        mode: 'walk',
+        startX: 160, endX: 420,
+        thought: '16:30 기차 전까지 알차게 돌려면?',
+        decision: {
+          question: '중앙시장·옛 충남도청·테미오래 방문 순서는?',
+          options: [
+            { title: 'MaaS AI 순환코스 (시장→도청→테미오래)', meta: 'A-1 셔틀 연계 · 환승 대기 최소화', recommended: true },
+            { title: '개별 시내버스 노선 직접 검색', meta: '정류장 환승 + 도보 10분 추가', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '2. 중앙시장 · 성심당 도보',
+        badge: '🚶 보행 친화거리 이동',
+        mode: 'walk',
+        startX: 420, endX: 760,
+        thought: '시장 구경 후 외곽 정류장에서 셔틀 타자!',
+        decision: null
+      },
+      {
+        label: '3. 옛 충남도청 · 테미오래',
+        badge: '🚐 A-1 관광순환 셔틀',
+        mode: 'shuttle',
+        startX: 760, endX: 1340,
+        thought: '환승 없이 테미오래 입구까지 바로 오네!',
+        decision: null
+      },
+      {
+        label: '4. 열차 시간 맞춰 복귀',
+        badge: '🚐 복귀 → 🚄 기차 탑승',
+        mode: 'shuttle',
+        startX: 1340, endX: 1860,
+        thought: '열차 출발 25분 전 여유 있게 도착!',
+        decision: null
+      }
+    ]
+  },
+  {
+    id: 'baseball_fan',
+    emoji: '⚾',
+    tabName: '경기 관람객',
+    title: '경기 관람객 · 한화생명볼파크 직관',
+    shirtColor: '#ea580c',
+    prop: 'cap',
+    landmarks: [
+      { x: 150, label: '서측 계룡·계백축', sub: '볼파크 만차 경보', color: '#64748b', w: 150, h: 95 },
+      { x: 660, label: '서측 서대전역 P&R', sub: '혼잡 분산 환승거점', color: '#1e3a8a', w: 175, h: 130 },
+      { x: 1280, label: '⚾ 한화생명볼파크', sub: 'B-2 경기 직결셔틀 하차', color: '#ea580c', w: 195, h: 135 },
+      { x: 1860, label: '서대전역 P&R 귀가', sub: '종료 직후 집중배차', color: '#1e3a8a', w: 175, h: 130 }
+    ],
+    steps: [
+      {
+        label: '1. 경기장 접근 · 만차 감지',
+        badge: '🚗 경기장 방면 운전',
+        mode: 'car',
+        startX: 140, endX: 520,
+        thought: '야구장 주차장이 벌써 만차라고?!',
+        decision: {
+          question: '한화생명볼파크 주차장 만차! 어떻게 할까요?',
+          options: [
+            { title: '서대전역 P&R 주차 → B-2 직결셔틀', meta: '무정차 직결 · 우선신호 적용', recommended: true },
+            { title: '야구장 주변 노상 주차 배회', meta: '평균 25분 지연 · 경기 시작 놓침', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '2. B-2 경기 직결 셔틀',
+        badge: '🚌 B-2 직결 셔틀 이동',
+        mode: 'shuttle',
+        startX: 520, endX: 1260,
+        thought: '중간 정류장 없이 구장 바로 앞 도착!',
+        decision: null
+      },
+      {
+        label: '3. 야구 관람 · 귀가 선택',
+        badge: '⚾ 경기 관람 완료',
+        mode: 'walk',
+        startX: 1260, endX: 1420,
+        thought: '경기 끝! 인파 몰리기 전에 귀가하자',
+        decision: {
+          question: '경기 종료! 서대전역 P&R 복귀 수단은?',
+          options: [
+            { title: 'B-2 귀가 전용 직결셔틀 탑승', meta: '경기 종료 연동 집중배차 대기 중', recommended: true },
+            { title: '일반 시내버스 정류장 대기', meta: '만차 대기열 발생', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '4. P&R 복귀 및 출차',
+        badge: '🚌 귀가 셔틀 → 🚗 출차',
+        mode: 'shuttle',
+        startX: 1420, endX: 1890,
+        thought: '막힘 없이 서대전역에서 바로 귀가!',
+        decision: null
+      }
+    ]
+  },
+  {
+    id: 'senior_resident',
+    emoji: '👴',
+    tabName: '고령 주민·교통약자',
+    title: '고령 주민·교통약자 · 대사동 → 충남대병원',
+    shirtColor: '#059669',
+    prop: 'cane',
+    landmarks: [
+      { x: 160, label: '대사동 주거지', sub: '가상정류장 · 전화호출', color: '#059669', w: 160, h: 115 },
+      { x: 740, label: '생활형 DRT (C노선)', sub: '경로이탈 · 저상슬로프', color: '#047857', w: 185, h: 120 },
+      { x: 1360, label: '🏥 충남대학교병원', sub: '보행신호 자동연장', color: '#0d9488', w: 185, h: 130 },
+      { x: 1920, label: '대사동 집 앞 복귀', sub: '귀가 DRT 근접하차', color: '#059669', w: 165, h: 115 }
+    ],
+    steps: [
+      {
+        label: '1. 집 앞에서 DRT 호출',
+        badge: '📞 전화·단말 간편 예약',
+        mode: 'walk',
+        startX: 160, endX: 340,
+        thought: '버스정류장까지 걷기 힘든데...',
+        decision: {
+          question: '충남대학교병원 진료 이동 방법을 선택하세요.',
+          options: [
+            { title: '전화/단말기로 생활형 DRT 호출', meta: '집 앞 가상정류장 진입 · 휠체어 지원', recommended: true },
+            { title: '큰길 시내버스 정류장까지 도보', meta: '언덕길 도보 12분 · 보행 부담', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '2. 주거지 진입 · 저상 탑승',
+        badge: '🚐 경로이탈 DRT 탑승',
+        mode: 'shuttle',
+        startX: 340, endX: 1260,
+        thought: '골목 안쪽까지 와주니 정말 편하네!',
+        decision: null
+      },
+      {
+        label: '3. 스마트 횡단보도 · 병원',
+        badge: '🚶 보행신호 자동연장',
+        mode: 'walk',
+        startX: 1260, endX: 1460,
+        thought: '천천히 건너도 녹색불이 자동 연장되네!',
+        decision: null
+      },
+      {
+        label: '4. 진료 후 귀가 DRT 복귀',
+        badge: '🚐 귀가 DRT 안전 하차',
+        mode: 'shuttle',
+        startX: 1460, endX: 1950,
+        thought: '병원 단말기로 불러서 집 앞까지 안전 복귀!',
+        decision: null
+      }
+    ]
+  },
+  {
+    id: 'local_resident',
+    emoji: '🏘️',
+    tabName: '지역 주민',
+    title: '지역 주민 · 효동 → 인동시장 · 대전역',
+    shirtColor: '#0d9488',
+    prop: 'grocery',
+    landmarks: [
+      { x: 160, label: '효동 주거단지', sub: 'MaaS 다수단 비교', color: '#059669', w: 160, h: 115 },
+      { x: 780, label: '인동시장', sub: '생활형 DRT 정류장', color: '#d97706', w: 165, h: 120 },
+      { x: 1440, label: '대전역 생활·환승거점', sub: 'DRT · PM 라스트마일', color: '#1e3a8a', w: 175, h: 125 }
+    ],
+    steps: [
+      {
+        label: '1. 효동 출발 · 수단 비교',
+        badge: '📱 MaaS 경로 비교',
+        mode: 'walk',
+        startX: 160, endX: 380,
+        thought: '인동시장 장보러 갈 때 뭐가 빠르지?',
+        decision: {
+          question: '효동 → 인동시장 최적 이동수단은?',
+          options: [
+            { title: '생활형 DRT 호출 (11분 · 도보 80m)', meta: '효동 스포크 바로 탑승', recommended: true },
+            { title: '시내버스 619번 (18분 · 도보 420m)', meta: '정류장 이동 + 대기시간 발생', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '2. 인동시장 이동 · 장보기',
+        badge: '🚐 생활형 DRT 이동',
+        mode: 'shuttle',
+        startX: 380, endX: 840,
+        thought: '금방 도착! 장보고 대전역으로 가자',
+        decision: {
+          question: '장바구니를 들고 대전역까지 어떻게 이동할까요?',
+          options: [
+            { title: '생활형 DRT 연계 탑승 (6분)', meta: '짐이 있을 때 편리 · 환승 할인', recommended: true },
+            { title: '타슈·PM 지정반납 이용 (7분)', meta: '짐이 가벼울 때 추천', recommended: false }
+          ]
+        }
+      },
+      {
+        label: '3. 대전역 환승거점 도착',
+        badge: '🚐 DRT → 🚉 대전역',
+        mode: 'shuttle',
+        startX: 840, endX: 1480,
+        thought: '집에서 시장, 대전역까지 한 번에 연결!',
+        decision: null
+      }
+    ]
+  }
+];
+
+let scIdx = 0;
+let stIdx = 0;
+let progress = 0; // 0 ~ 1
+let isPlaying = true;
+let isDecisionPaused = false;
+let decisionDoneForStep = {};
+let autoDecisionTimer = null;
+let lastTs = null;
+const STEP_MS = 3200;
+
+// DOM
+const tabsEl = document.getElementById('tabs');
+const personaEmoji = document.getElementById('personaEmoji');
+const personaTitle = document.getElementById('personaTitle');
+const currentActionBadge = document.getElementById('currentActionBadge');
+const cameraGroup = document.getElementById('cameraGroup');
+const landmarksLayer = document.getElementById('landmarksLayer');
+const infraLayer = document.getElementById('infraLayer');
+const actorGroup = document.getElementById('actorGroup');
+const vehicleLayer = document.getElementById('vehicleLayer');
+const personRig = document.getElementById('personRig');
+const torso = document.getElementById('torso');
+const legFront = document.getElementById('legFront');
+const legBack = document.getElementById('legBack');
+const armFront = document.getElementById('armFront');
+const armBack = document.getElementById('armBack');
+const propLayer = document.getElementById('propLayer');
+const bubbleText = document.getElementById('bubbleText');
+const bubbleBox = document.getElementById('bubbleBox');
+const decisionOverlay = document.getElementById('decisionOverlay');
+const decisionQuestion = document.getElementById('decisionQuestion');
+const choiceList = document.getElementById('choiceList');
+const stepsTrack = document.getElementById('stepsTrack');
+const playBtn = document.getElementById('playBtn');
+const resetBtn = document.getElementById('resetBtn');
+const progressWrap = document.getElementById('progressWrap');
+const progressFill = document.getElementById('progressFill');
+
+function initTabs() {
+  tabsEl.innerHTML = SCENARIOS.map((s, i) => `
+    <button class="tab-btn ${i === scIdx ? 'active' : ''}" onclick="selectScenario(${i})">
+      <span class="emo">${s.emoji}</span>
+      <span class="lbl">${s.tabName}</span>
+    </button>
+  `).join('');
+}
+
+function selectScenario(i) {
+  scIdx = i;
+  stIdx = 0;
+  progress = 0;
+  isPlaying = true;
+  closeDecisionModal();
+  decisionDoneForStep = {};
+  playBtn.textContent = '⏸ 일시정지';
+  initTabs();
+  buildWorld();
+  renderStepsTrack();
+}
+
+function buildWorld() {
+  const sc = SCENARIOS[scIdx];
+  personaEmoji.textContent = sc.emoji;
+  personaTitle.textContent = sc.title;
+  torso.setAttribute('fill', sc.shirtColor);
+
+  // 소품 설정
+  if (sc.prop === 'cane') {
+    propLayer.innerHTML = `<line x1="8" y1="-2" x2="12" y2="23" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>`;
+  } else if (sc.prop === 'cap') {
+    propLayer.innerHTML = `<path d="M -9,-34 L 14,-34 L 10,-38 L -8,-38 Z" fill="#ea580c"/>`;
+  } else if (sc.prop === 'grocery') {
+    propLayer.innerHTML = `<rect x="6" y="-2" width="12" height="14" rx="2" fill="#f59e0b"/>`;
+  } else {
+    propLayer.innerHTML = '';
+  }
+
+  // 배경 랜드마크 건물 렌더링
+  landmarksLayer.innerHTML = sc.landmarks.map(lm => {
+    const topY = 275 - lm.h;
+    return `
+      <g transform="translate(${lm.x}, ${topY})">
+        <rect x="0" y="0" width="${lm.w}" height="${lm.h}" rx="8" fill="#ffffff" stroke="${lm.color}" stroke-width="2.5"/>
+        <rect x="0" y="0" width="${lm.w}" height="28" rx="6" fill="${lm.color}"/>
+        <text x="${lm.w/2}" y="18" font-size="11.5" font-weight="800" fill="#ffffff" text-anchor="middle">${lm.label}</text>
+        <text x="${lm.w/2}" y="48" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">${lm.sub}</text>
+        <!-- 건물 창문 디테일 -->
+        <g fill="#e2e8f0">
+          <rect x="16" y="60" width="24" height="18" rx="2"/>
+          <rect x="${lm.w - 40}" y="60" width="24" height="18" rx="2"/>
+          <rect x="${lm.w/2 - 16}" y="${lm.h - 34}" width="32" height="34" rx="2" fill="#cbd5e1"/>
+        </g>
+      </g>
+    `;
+  }).join('');
+
+  // 스마트 도로 인프라 (VMS 표지판 & 스마트 횡단보도)
+  infraLayer.innerHTML = `
+    <g transform="translate(430, 195)">
+      <rect x="0" y="0" width="6" height="80" fill="#334155"/>
+      <rect x="-42" y="-22" width="90" height="26" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="3" y="-5" font-size="9.5" font-weight="700" fill="#38bdf8" text-anchor="middle">VMS · P&R 유도</text>
+    </g>
+    <g transform="translate(1250, 312)">
+      <rect x="0" y="6" width="55" height="8" fill="#ffffff" opacity="0.85"/>
+      <rect x="0" y="22" width="55" height="8" fill="#ffffff" opacity="0.85"/>
+      <rect x="0" y="38" width="55" height="8" fill="#ffffff" opacity="0.85"/>
+      <rect x="0" y="54" width="55" height="8" fill="#ffffff" opacity="0.85"/>
+    </g>
+  `;
+}
+
+function renderStepsTrack() {
+  const sc = SCENARIOS[scIdx];
+  stepsTrack.innerHTML = sc.steps.map((st, idx) => `
+    <div class="step-pill ${idx === stIdx ? 'active' : idx < stIdx ? 'done' : ''}" onclick="jumpStep(${idx})">
+      <div class="s-num">STEP ${idx + 1}</div>
+      <div class="s-txt">${st.label}</div>
+    </div>
+  `).join('');
+}
+
+function jumpStep(idx) {
+  closeDecisionModal();
+  stIdx = idx;
+  progress = 0;
+  delete decisionDoneForStep[idx];
+  renderStepsTrack();
+}
+
+// 이동수단(차량/셔틀/PM/도보) 그래픽 렌더링
+function renderActorMode(mode, walkPhase) {
+  if (mode === 'car') {
+    personRig.setAttribute('transform', 'translate(0, -6)');
+    legFront.setAttribute('opacity', '0');
+    legBack.setAttribute('opacity', '0');
+    armFront.setAttribute('x2', '12'); armFront.setAttribute('y2', '-10');
+    armBack.setAttribute('opacity', '0');
+    vehicleLayer.innerHTML = `
+      <rect x="-48" y="-12" width="96" height="30" rx="10" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/>
+      <path d="M -28,-12 L -16,-30 L 20,-30 L 32,-12 Z" fill="rgba(219,234,254,0.75)" stroke="#1e3a8a" stroke-width="2"/>
+      <circle cx="-26" cy="20" r="9" fill="#0f172a"/><circle cx="-26" cy="20" r="4" fill="#94a3b8"/>
+      <circle cx="26" cy="20" r="9" fill="#0f172a"/><circle cx="26" cy="20" r="4" fill="#94a3b8"/>
+    `;
+  } else if (mode === 'shuttle') {
+    personRig.setAttribute('transform', 'translate(-8, -8)');
+    legFront.setAttribute('opacity', '0');
+    legBack.setAttribute('opacity', '0');
+    armFront.setAttribute('x2', '6'); armFront.setAttribute('y2', '-4');
+    armBack.setAttribute('opacity', '0');
+    vehicleLayer.innerHTML = `
+      <rect x="-64" y="-42" width="128" height="60" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+      <rect x="-54" y="-34" width="108" height="28" rx="6" fill="rgba(186,230,253,0.65)"/>
+      <rect x="-64" y="4" width="128" height="14" rx="4" fill="#0284c7"/>
+      <text x="18" y="14" font-size="9.5" font-weight="800" fill="#ffffff" text-anchor="middle">자율주행 DRT</text>
+      <circle cx="-36" cy="20" r="10" fill="#0f172a"/><circle cx="-36" cy="20" r="4" fill="#cbd5e1"/>
+      <circle cx="36" cy="20" r="10" fill="#0f172a"/><circle cx="36" cy="20" r="4" fill="#cbd5e1"/>
+    `;
+  } else if (mode === 'pm') {
+    personRig.setAttribute('transform', 'translate(0, -6)');
+    legFront.setAttribute('opacity', '1'); legFront.setAttribute('x2', '4'); legFront.setAttribute('y2', '18');
+    legBack.setAttribute('opacity', '1'); legBack.setAttribute('x2', '-4'); legBack.setAttribute('y2', '18');
+    armFront.setAttribute('x2', '13'); armFront.setAttribute('y2', '-14');
+    armBack.setAttribute('opacity', '0');
+    vehicleLayer.innerHTML = `
+      <rect x="-24" y="14" width="48" height="5" rx="2.5" fill="#7c3aed"/>
+      <line x1="16" y1="14" x2="12" y2="-18" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="7" y1="-18" x2="17" y2="-18" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="-18" cy="20" r="6" fill="#0f172a"/>
+      <circle cx="18" cy="20" r="6" fill="#0f172a"/>
+    `;
+  } else {
+    // 도보 (사람 관절 걷기 사이클 애니메이션!)
+    const bob = Math.abs(Math.sin(walkPhase)) * -3;
+    personRig.setAttribute('transform', `translate(0, ${bob})`);
+    vehicleLayer.innerHTML = '';
+    legFront.setAttribute('opacity', '1');
+    legBack.setAttribute('opacity', '1');
+    armBack.setAttribute('opacity', '1');
+
+    const swing = Math.sin(walkPhase) * 9;
+    legFront.setAttribute('x2', swing);
+    legFront.setAttribute('y2', 22);
+    legBack.setAttribute('x2', -swing);
+    legBack.setAttribute('y2', 22);
+    armFront.setAttribute('x2', -swing * 0.8);
+    armFront.setAttribute('y2', 0);
+    armBack.setAttribute('x2', swing * 0.8);
+    armBack.setAttribute('y2', 0);
+  }
+}
+
+// 의사결정 모달 열기
+function openDecisionModal(decisionObj) {
+  isDecisionPaused = true;
+  decisionQuestion.textContent = decisionObj.question;
+  choiceList.innerHTML = decisionObj.options.map((opt, idx) => `
+    <button class="choice-btn ${opt.recommended ? 'recommended' : ''}" id="opt-btn-${idx}" onclick="handleChoice(${idx})">
+      <div>
+        <div class="choice-main">${opt.title}</div>
+        <div class="choice-meta">${opt.meta}</div>
+      </div>
+      ${opt.recommended ? '<span class="rec-tag">MaaS 추천</span>' : ''}
+    </button>
+  `).join('');
+  decisionOverlay.classList.add('show');
+
+  // 자동 재생 중일 때는 2.6초 후 추천 옵션 자동 선택
+  clearTimeout(autoDecisionTimer);
+  autoDecisionTimer = setTimeout(() => {
+    const recIdx = decisionObj.options.findIndex(o => o.recommended);
+    handleChoice(recIdx >= 0 ? recIdx : 0);
+  }, 2600);
+}
+
+function handleChoice(optIdx) {
+  const sc = SCENARIOS[scIdx];
+  const st = sc.steps[stIdx];
+  if (!st.decision) return;
+  const opt = st.decision.options[optIdx];
+
+  if (opt.blocked) {
+    const btn = document.getElementById(`opt-btn-${optIdx}`);
+    if (btn) btn.classList.add('blocked');
+    decisionQuestion.textContent = opt.blockMsg || '진입이 제한된 구간입니다. 추천 경로를 선택하세요.';
+    return;
+  }
+
+  clearTimeout(autoDecisionTimer);
+  decisionDoneForStep[stIdx] = true;
+  closeDecisionModal();
+}
+
+function closeDecisionModal() {
+  isDecisionPaused = false;
+  clearTimeout(autoDecisionTimer);
+  decisionOverlay.classList.remove('show');
+}
+
+function animate(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = ts - lastTs;
+  lastTs = ts;
+
+  const sc = SCENARIOS[scIdx];
+  const st = sc.steps[stIdx];
+
+  if (isPlaying && !isDecisionPaused) {
+    progress += dt / STEP_MS;
+
+    // 스텝의 65% 지점에 의사결정 이벤트가 있으면 멈춰서 판단!
+    if (st.decision && !decisionDoneForStep[stIdx] && progress >= 0.65) {
+      progress = 0.65;
+      openDecisionModal(st.decision);
+    }
+
+    if (progress >= 1) {
+      progress = 0;
+      stIdx++;
+      if (stIdx >= sc.steps.length) {
+        stIdx = 0;
+        decisionDoneForStep = {};
+      }
+      renderStepsTrack();
+    }
+  }
+
+  // 현재 위치 및 걷기 위상 업데이트
+  const curStep = sc.steps[stIdx];
+  const curX = curStep.startX + (curStep.endX - curStep.startX) * progress;
+  const walkPhase = isDecisionPaused ? 0 : (ts / 110);
+
+  actorGroup.setAttribute('transform', `translate(${curX}, 338)`);
+  renderActorMode(curStep.mode, walkPhase);
+
+  // 카메라 팔로우 (사람이 화면 좌측 35% 부근에 오도록 자연스럽게 추적)
+  const camX = Math.max(0, curX - 310);
+  cameraGroup.setAttribute('transform', `translate(${-camX}, 0)`);
+
+  // 말풍선 & 상단 배지 업데이트
+  currentActionBadge.textContent = curStep.badge;
+  bubbleText.textContent = curStep.thought;
+  const textLen = curStep.thought.length;
+  const boxW = Math.max(170, textLen * 11.5 + 28);
+  bubbleBox.setAttribute('x', -boxW / 2);
+  bubbleBox.setAttribute('width', boxW);
+
+  // 전체 진행바
+  const totalPct = ((stIdx + progress) / sc.steps.length) * 100;
+  progressFill.style.width = `${totalPct}%`;
+
+  requestAnimationFrame(animate);
+}
+
+playBtn.addEventListener('click', () => {
+  isPlaying = !isPlaying;
+  playBtn.textContent = isPlaying ? '⏸ 일시정지' : '▶ 재생';
+});
+
+resetBtn.addEventListener('click', () => {
+  selectScenario(scIdx);
+});
+
+progressWrap.addEventListener('click', (e) => {
+  const rect = progressWrap.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+  const sc = SCENARIOS[scIdx];
+  const exact = ratio * sc.steps.length;
+  closeDecisionModal();
+  stIdx = Math.floor(exact);
+  progress = exact - stIdx;
+  delete decisionDoneForStep[stIdx];
+  renderStepsTrack();
+});
+
+// 시작
+initTabs();
+buildWorld();
+renderStepsTrack();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
